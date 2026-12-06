@@ -1,69 +1,171 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Heart, Share2, X } from "lucide-react";
+import { GameProvider, useGame } from "@/lib/game-store";
+import { useI18n } from "@/lib/i18n";
+import { FloatingBackdrop } from "@/components/KawaiiMascot/KawaiiMascot";
+import { PulseBar } from "@/components/PulseBar/PulseBar";
+import { RoyalPodium } from "@/components/RoyalPodium/RoyalPodium";
+import { UsurpationTicker } from "@/components/UsurpationTicker/UsurpationTicker";
+import { Leaderboard } from "@/components/Leaderboard/Leaderboard";
+import { BidModal, type BidModalConfig } from "@/components/BidModal/BidModal";
+import { DethroneCelebrationModal } from "@/components/DethroneCelebration/DethroneCelebrationModal";
+import { HallOfKingsModal } from "@/components/HallOfKings/HallOfKingsModal";
+import { DemoControls } from "@/components/DemoControls/DemoControls";
+
+function DethroneBoard() {
+  const { king, rankedContenders, bids, lastCheered, clearCheerPrompt } = useGame();
+  const { t } = useI18n();
+  const prefersReduced = useReducedMotion();
+  const [modalConfig, setModalConfig] = useState<BidModalConfig>({ open: false });
+  const [hallOpen, setHallOpen] = useState(false);
+
+  const advisorTwo = rankedContenders[1] ?? null;
+  const advisorThree = rankedContenders[2] ?? null;
+
+  const boostedContenderIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const bid of bids) {
+      if (bid.is_boost) {
+        ids.add(bid.contender_id);
+      }
+    }
+    return ids;
+  }, [bids]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="relative flex h-dvh flex-col overflow-hidden">
+      <FloatingBackdrop />
+      <PulseBar
+        onOpenBidModal={() => setModalConfig({ open: true, mode: "new" })}
+        onOpenHallModal={() => setHallOpen(true)}
+      />
+
+      <main className="flex min-h-0 w-full flex-1 flex-col pt-1 pb-2 gap-4">
+        {/* Fixed Top Half: Centered 3D Display Title + 2-1-3 Royal Podium */}
+        <div className="mx-auto w-full max-w-2xl shrink-0 px-4 space-y-2">
+          <div className="text-center py-3 sm:py-4">
+            <motion.h1
+              initial={{ opacity: 0, y: -10, scale: 0.96 }}
+              animate={
+                prefersReduced
+                  ? { opacity: 1, y: 0, scale: 1 }
+                  : { opacity: 1, y: [-3, 3, -3], scale: 1 }
+              }
+              transition={{
+                opacity: { duration: 0.35 },
+                scale: { type: "spring", stiffness: 220, damping: 18 },
+                y: { duration: 4.6, repeat: Infinity, ease: "easeInOut" },
+              }}
+              className="text-3d-kingdom text-4xl font-bold uppercase tracking-wide sm:text-6xl"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              {t.heroTitle}
+            </motion.h1>
+          </div>
+
+          <RoyalPodium
+            king={king}
+            advisorTwo={advisorTwo}
+            advisorThree={advisorThree}
+            boostedContenderIds={boostedContenderIds}
+            onDethrone={(minCents) =>
+              setModalConfig({
+                open: true,
+                mode: "new",
+                presetAmountCents: minCents,
+              })
+            }
+            onBoost={(contender) =>
+              setModalConfig({
+                open: true,
+                mode: "boost",
+                contender,
+              })
+            }
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Full-Width Court Commoners (#4+) Crowd */}
+        <div className="flex min-h-0 w-full flex-1 flex-col px-4 sm:px-8">
+          <Leaderboard
+            boostedContenderIds={boostedContenderIds}
+            onBoost={(contender) =>
+              setModalConfig({
+                open: true,
+                mode: "boost",
+                contender,
+              })
+            }
+          />
         </div>
       </main>
+
+      {/* Rally Allies Prompt after Free Daily Royal Cheer */}
+      <AnimatePresence>
+        {lastCheered && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed bottom-16 left-1/2 -translate-x-1/2 z-40 w-full max-w-sm px-4"
+          >
+            <div className="bubble-3d bubble-3d-berry flex items-center justify-between gap-2 px-4 py-2.5 text-xs font-bold text-[#611132]">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Heart className="h-3.5 w-3.5 fill-current shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  Cheered {lastCheered.title}! Rally allies:
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Link
+                  href={`/u/${lastCheered.slug}`}
+                  className="kawaii-squish inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#611132]"
+                >
+                  <Share2 className="h-3 w-3" aria-hidden="true" />
+                  <span>Share</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={clearCheerPrompt}
+                  aria-label="Dismiss cheer prompt"
+                  className="rounded-full p-1 hover:bg-white/50"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Fixed Bottom Usurpation / Boost Banner */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 mx-auto max-w-md px-4">
+        <div className="pointer-events-auto">
+          <UsurpationTicker />
+        </div>
+      </div>
+
+      <BidModal
+        config={modalConfig}
+        onClose={() => setModalConfig({ open: false })}
+      />
+
+      <HallOfKingsModal open={hallOpen} onClose={() => setHallOpen(false)} />
+
+      <DethroneCelebrationModal />
+
+      <DemoControls />
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <GameProvider>
+      <DethroneBoard />
+    </GameProvider>
   );
 }
